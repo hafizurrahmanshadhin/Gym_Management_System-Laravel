@@ -1,0 +1,178 @@
+@extends('backend.app')
+
+
+{{-- Title --}}
+@section('title')
+    Workout Plans
+@endsection
+
+
+@push('style')
+    <link href="https://cdn.datatables.net/v/bs5/dt-2.0.2/datatables.min.css" rel="stylesheet">
+@endpush
+
+
+
+@section('content')
+    {{-- Content wrapper --}}
+    <div class="content-wrapper">
+        {{-- Content --}}
+        <div class="container-xxl flex-grow-1 container-p-y">
+            <h4 class="py-3 mb-4"><span class="text-muted fw-light">Tables /</span> Users</h4>
+
+            {{-- Hoverable Table rows --}}
+            <div class="card" style="padding: 10px;">
+                <div style="display: flex; justify-content: space-between;">
+                    <h5 class="card-header">User List</h5>
+                </div>
+                <div class="table-responsive text-nowrap" style="padding: 20px;">
+                    <table class="table" id="data-table" style="margin-top: 20px;">
+                        <thead class="thead-dark">
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">Name</th>
+                                <th scope="col">Plans</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{-- Content wrapper --}}
+@endsection
+
+
+@push('script')
+    {{-- Datatable --}}
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.datatables.net/v/bs5/dt-2.0.2/datatables.min.js"></script>
+
+    <script type="text/javascript" src="{{ asset('backend/vendor/DataTable/js/dataTables.bootstrap5.min.js') }}"
+        type="text/javascript"></script>
+    <script>
+        $(document).ready(function() {
+            var searchable = [];
+            var selectable = [];
+            $.ajaxSetup({
+                headers: {
+                    "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr("content"),
+                }
+            });
+            if (!$.fn.DataTable.isDataTable('#data-table')) {
+                let dTable = $('#data-table').DataTable({
+                    order: [],
+                    lengthMenu: [
+                        [25, 50, 100, 200, 500, -1],
+                        [25, 50, 100, 200, 500, "All"]
+                    ],
+                    processing: true,
+                    responsive: true,
+                    serverSide: true,
+
+                    language: {
+                        processing: `<div class="text-center">
+                            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                          </div>
+                            </div>`
+                    },
+
+                    scroller: {
+                        loadingIndicator: false
+                    },
+                    pagingType: "full_numbers",
+                    dom: "<'row justify-content-between table-topbar'<'col-md-2 col-sm-4 px-0'l><'col-md-2 col-sm-4 px-0'f>>tipr",
+                    ajax: {
+                        url: "{{ route('workoutplan.index') }}",
+                        type: "get",
+                    },
+
+                    columns: [{
+                            data: 'DT_RowIndex',
+                            name: 'DT_RowIndex',
+                            orderable: false,
+                            searchable: false
+                        },
+                        {
+                            data: 'name',
+                            name: 'name',
+                            orderable: true,
+                            searchable: true
+                        },
+                        {
+                            data: 'plans',
+                            name: 'plans',
+                            orderable: true,
+                            searchable: true
+                        },
+                        {
+                            data: 'status',
+                            name: 'status',
+                            orderable: true,
+                            searchable: true
+                        },
+                    ],
+                });
+
+                dTable.buttons().container().appendTo('#file_exports');
+
+                new DataTable('#example', {
+                    responsive: true
+                });
+            }
+        });
+    </script>
+
+
+
+
+    {{-- Status Change --}}
+    <script>
+        // Status Change Confirm Alert
+        function showStatusChangeAlert(id) {
+            event.preventDefault();
+
+            Swal.fire({
+                title: 'Are you sure?',
+                text: 'You want to update the status?',
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonText: 'Yes',
+                cancelButtonText: 'No',
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    statusChange(id);
+                }
+            });
+        }
+
+        // Status Change
+        function statusChange(id) {
+            var url = '{{ route('workoutplan.status', ':id') }}';
+            $.ajax({
+                type: "GET",
+                url: url.replace(':id', id),
+                success: function(resp) {
+                    console.log(resp);
+                    // Reloade DataTable
+                    $('#data-table').DataTable().ajax.reload();
+                    if (resp.success === true) {
+                        // show toast message
+                        toastr.success(resp.message);
+                    } else if (resp.errors) {
+                        toastr.error(resp.errors[0]);
+                    } else {
+                        toastr.error(resp.message);
+                    }
+                }, // success end
+                error: function(error) {
+                    location.reload();
+                } // Error
+            })
+        }
+    </script>
+@endpush
